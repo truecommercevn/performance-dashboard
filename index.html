@@ -1790,43 +1790,77 @@ function _makeMatrixPlugin (groups, isSW) {
     afterDraw (ch) {
       const { ctx, chartArea: { top, bottom, left, right }, scales: { x, y } } = ch;
       const hitAreas = [];
-      const LH = 14; // px per name row
+      const LH = 13;                      // px per name row
+      const DOT = 7;                      // dot radius incl. border
+      ctx.font = "11px 'Manrope','Segoe UI',sans-serif";
 
-      groups.forEach(p => {
+      // 1) measure every block and register the dots as obstacles
+      const items = groups.map(p => {
         const px = x.getPixelForValue(p.x), py = y.getPixelForValue(p.y);
-        const n = p.entries.length;
+        const w = Math.max(...p.entries.map(e => ctx.measureText(e.name).width)) + 4;
+        return { p, px, py, w, h: p.entries.length * LH };
+      });
+      const placed = [];
+      items.forEach(it => placed.push({ x: it.px - DOT, y: it.py - DOT, w: DOT * 2, h: DOT * 2 }));
+      const overlap = (r) => {
+        let a = 0;
+        for (const q of placed) {
+          const ox = Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x);
+          const oy = Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y);
+          if (ox > 0 && oy > 0) a += ox * oy;
+        }
+        return a;
+      };
 
-        // Place name block: centered on dot, clamped to chart area
-        const blockH = n * LH;
-        let startY = py - blockH / 2 + LH * 0.7;
-        startY = Math.max(top + LH, Math.min(bottom - blockH + LH, startY));
+      // 2) place big blocks first; labels to the right of the dot, nudged up/down
+      //    (then to the left) only when they would collide with something already placed
+      [...items].sort((a, b) => b.h - a.h || a.py - b.py).forEach(it => {
+        const clampY = (yy) => Math.max(top + 2, Math.min(bottom - it.h - 2, yy));
+        const baseY = it.py - it.h / 2;
+        const offs = [0];
+        for (let k = 1; k <= 60; k++) offs.push(k * LH / 2, -k * LH / 2);
+        const sides = ['right', 'left'];
+        let best = null;
+        for (const side of sides) {
+          const rx = side === 'right' ? it.px + DOT + 2 : it.px - DOT - 2 - it.w;
+          if (rx < left + 2 || rx + it.w > right - 2) continue;
+          for (const o of offs) {
+            const r = { x: rx, y: clampY(baseY + o), w: it.w, h: it.h };
+            const ov = overlap(r) + Math.abs(o) * 0.02;   // tiny penalty so closer wins on ties
+            if (!best || ov < best.ov) best = { ov, r, side };
+            if (ov < 0.5 && Math.abs(o) < 1e-9) break;
+          }
+          if (best && best.ov < 0.5) break;
+        }
+        if (!best) best = { r: { x: it.px + DOT + 2, y: clampY(baseY), w: it.w, h: it.h }, side: 'right' };
+        it.pos = best;
+        placed.push(best.r);
+      });
 
-        // Decide label side: right by default, flip left if near right edge
-        const labelX = px + (px > right - 140 ? -(9) : 9);
-        const align   = px > right - 140 ? 'right' : 'left';
-
+      // 3) draw labels, then dots on top
+      items.forEach(it => {
+        const { r, side } = it.pos;
         ctx.font = "11px 'Manrope','Segoe UI',sans-serif";
-        ctx.textAlign = align;
-
-        p.entries.forEach((e, i) => {
-          const ly = startY + i * LH;
+        ctx.textAlign = side === 'right' ? 'left' : 'right';
+        ctx.textBaseline = 'alphabetic';
+        const tx = side === 'right' ? r.x : r.x + r.w;
+        it.p.entries.forEach((e, i) => {
+          const ly = r.y + i * LH + LH - 3;
           ctx.fillStyle = e.color;
-          ctx.fillText(e.name, labelX, ly);
+          ctx.fillText(e.name, tx, ly);
           const w = ctx.measureText(e.name).width;
-          const hx = align === 'left' ? labelX - 2 : labelX - w - 2;
-          hitAreas.push({ x: hx, y: ly - 12, w: w + 4, h: 14, id: e.id });
+          hitAreas.push({ x: side === 'right' ? tx - 2 : tx - w - 2, y: ly - 11, w: w + 4, h: LH, id: e.id });
         });
-
-        // Draw dot — show count badge if >1 person at same coordinate
-        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
+      });
+      items.forEach(it => {
+        const n = it.p.entries.length;
+        ctx.beginPath(); ctx.arc(it.px, it.py, 6, 0, Math.PI * 2);
         ctx.fillStyle = '#1B6FC8'; ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
-
         if (n > 1) {
           ctx.font = "bold 9px 'Manrope','Segoe UI',sans-serif";
-          ctx.fillStyle = '#fff';
-          ctx.textAlign = 'center';
-          ctx.fillText(String(n), px, py + 3.5);
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+          ctx.fillText(String(n), it.px, it.py + 3.5);
         }
       });
 
