@@ -26,48 +26,6 @@
 }
 
 /* ============================================================
-   LOGIN OVERLAY
-   ============================================================ */
-#login-overlay {
-  position: fixed; inset: 0; z-index: 9999;
-  background: linear-gradient(135deg, var(--tc-dark), var(--tc-bold));
-  display: flex; align-items: center; justify-content: center;
-}
-.login-box {
-  background: var(--tc-white);
-  border-radius: var(--radius-lg);
-  padding: 40px 48px;
-  width: 360px;
-  box-shadow: 0 8px 40px rgba(0,0,0,0.4);
-  text-align: center;
-}
-.login-box h2 {
-  font-size: 18px; font-weight: 700;
-  color: var(--tc-dark); margin-bottom: 6px;
-}
-.login-box p.subtitle {
-  font-size: 13px; color: #666; margin-bottom: 24px;
-}
-.login-box input[type=password] {
-  width: 100%; padding: 10px 14px;
-  border: 1.5px solid #d0dbe8; border-radius: var(--radius-sm);
-  font-size: 15px; outline: none; letter-spacing: 2px;
-  transition: border-color .2s;
-}
-.login-box input[type=password]:focus { border-color: var(--tc-brand); }
-.login-box button {
-  margin-top: 14px; width: 100%;
-  background: var(--tc-brand); color: #fff;
-  border: none; border-radius: var(--radius-sm);
-  padding: 10px; font-size: 14px; font-weight: 700;
-  transition: background .2s;
-}
-.login-box button:hover { background: var(--tc-bold); }
-.login-error {
-  margin-top: 10px; font-size: 12px; color: #e53e3e; display: none;
-}
-
-/* ============================================================
    RESET & BASE
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -832,16 +790,7 @@ select:focus { border-color: var(--tc-brand); }
 <!-- ============================================================
      LOGIN OVERLAY
      ============================================================ -->
-<div id="login-overlay">
-  <div class="login-box">
-    <h2>People Performance Dashboard</h2>
-    <p class="subtitle">Enter your access password</p>
-    <input type="password" id="login-pwd" placeholder="Password"
-           onkeydown="if(event.key==='Enter') handleLogin()" />
-    <button onclick="handleLogin()">Enter</button>
-    <div class="login-error" id="login-error">Incorrect password. Please try again.</div>
-  </div>
-</div>
+
 
 <!-- ============================================================
      HEADER
@@ -1034,22 +983,20 @@ select:focus { border-color: var(--tc-brand); }
      JAVASCRIPT
      ============================================================ -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script>
+<div id="gate" style="position:fixed;inset:0;background:linear-gradient(160deg,#00112A,#002855);z-index:9999;display:grid;place-items:center;font-family:Manrope,Segoe UI,Arial,sans-serif;padding:16px">
+  <div style="background:#fff;border-radius:18px;padding:28px 30px;width:min(360px,100%);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)">
+    <h2 id="gate-title" style="margin:0 0 6px;color:#00112A;font-size:20px">People Performance Dashboard</h2>
+    <p id="gate-msg" style="color:#5A6B7A;font-size:13.5px;margin:0 0 16px;line-height:1.45">Signing you in…</p>
+    <button id="gate-btn" style="display:none;width:100%;background:#007DBB;color:#fff;border:0;border-radius:10px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">Sign in with Microsoft</button>
+    <a id="gate-tab" target="_blank" rel="noopener" style="display:none;margin-top:12px;font-size:12.5px;color:#007DBB;font-weight:700">Open in a new tab</a>
+  </div>
+</div>
+
+<script type="text/plain" id="app-js">
+
 /* ============================================================
    ██████╗  CONFIG  — edit before deploying
    ============================================================ */
-/* ============================================================
-   ACCESS CONFIG — password → {name, slt}
-   slt: null = see all SLTs; slt: 'Name' = restricted to that SLT only
-   ============================================================ */
-const ACCESS_CONFIG = {
-  'PD-Admin-9f2k': { name: 'Admin',       slt: null },
-  'PD-Amy-7x3k':   { name: 'Amy Nguyen',  slt: 'Amy Nguyen' },
-  'PD-Toan-4m8p':  { name: 'Toan Nguyen', slt: 'Toan Nguyen' },
-  'PD-Thanh-6r2w': { name: 'Thanh Thai',  slt: 'Thanh Thai' },
-  'PD-Kha-5n9q':   { name: 'Kha Thach',   slt: 'Kha Thach' },
-};
-
 const CONFIG = {
   /* Set DEMO_MODE:false to use live Excel data via Graph API */
   DEMO_MODE   : false,
@@ -1236,19 +1183,6 @@ const SIG_COLS = [
 /* ============================================================
    DATA LOADING
    ============================================================ */
-function handleLogin () {
-  const pwd = document.getElementById('login-pwd').value.trim();
-  const access = ACCESS_CONFIG[pwd];
-  if (!access) {
-    document.getElementById('login-error').style.display = 'block';
-    document.getElementById('login-pwd').value = '';
-    return;
-  }
-  currentAccess = access;
-  document.getElementById('login-overlay').style.display = 'none';
-  fetchData();
-}
-
 async function fetchData () {
   if (CONFIG.DEMO_MODE) {
     allData = DEMO_DATA;
@@ -1258,10 +1192,8 @@ async function fetchData () {
   document.getElementById('demo-badge').style.display = 'none';
   setLoading('t-sw-svg');
   try {
-    const resp = await fetch('data.json', { cache: 'no-store' });
-    if (!resp.ok) throw new Error(`Cannot load data.json (${resp.status})`);
-    allData = await resp.json();
-    console.log(`[Data] Loaded ${allData.length} rows from data.json`);
+    allData = DATA;                                   // rows for this person only (served by /api/data after sign-in)
+    console.log(`[Data] ${allData.length} rows`);
     init();
   } catch (err) {
     setError('t-sw-svg', err);
@@ -2625,11 +2557,68 @@ function fmt2(v) { const n = parseFloat(v); return isNaN(n) ? '—' : n.toFixed(
 /* ============================================================
    BOOT
    ============================================================ */
-document.addEventListener('DOMContentLoaded', () => {
-  // Show login overlay — fetchData() called after correct password
-  document.getElementById('login-pwd').focus();
-});
+currentAccess = ACCESS;   // {name, slt} from the API: slt = null means every SLT (master)
+fetchData();
+
+
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const msg = (t, btn) => { $('gate-msg').textContent = t; $('gate-btn').style.display = btn ? 'block' : 'none'; };
+  // the sign-in popup lands back on this page: MSAL reads the result in the opener, nothing to do here
+  if (window.opener && window.opener !== window && /[#?&](code|error)=/.test(location.hash + location.search)) { msg('Signing you in…'); return; }
+  const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();   // true inside a SharePoint Embed
+  const usePopup = framed || /[?&]popup=1/.test(location.search);
+  $('gate-tab').href = location.origin + '/'; if (framed) $('gate-tab').style.display = 'inline-block';
+
+  let cfg;
+  try { cfg = await (await fetch('/auth-config.json', { cache: 'no-store' })).json(); } catch (e) { msg('Could not load the sign-in settings. Please reload.'); return; }
+  const app = new msal.PublicClientApplication({
+    auth: { clientId: cfg.clientId, authority: 'https://login.microsoftonline.com/' + cfg.tenantId, redirectUri: location.origin },
+    cache: { cacheLocation: 'sessionStorage' }
+  });
+  const scopes = ['openid', 'profile', 'email'];
+
+  async function load(idToken) {
+    msg('Loading your dashboard…');
+    const r = await fetch('/api/data' + location.search, { headers: { 'X-User-Token': idToken }, cache: 'no-store' });
+    if (r.status === 401) throw new Error('auth');
+    if (r.status === 403) { msg('You are signed in but not set up for this dashboard yet. Please contact VN People Team.'); return; }
+    if (!r.ok) { msg('Could not load the data. Please reload.'); return; }
+    const p = await r.json();
+    const s = document.createElement('script');
+    s.textContent = Object.keys(p).map(k => 'const ' + k + ' = ' + JSON.stringify(p[k]) + ';\n').join('') + $('app-js').textContent;
+    document.body.appendChild(s);
+    $('gate').remove();
+  }
+  async function silentToken() {
+    const acc = app.getAllAccounts()[0];
+    if (acc) { try { return (await app.acquireTokenSilent({ scopes, account: acc })).idToken; } catch (e) {} }
+    try { return (await app.ssoSilent({ scopes })).idToken; } catch (e) { return null; }
+  }
+  async function popupLogin() {
+    try { return (await app.loginPopup({ scopes, prompt: 'select_account' })).idToken; }
+    catch (e) { msg('The sign-in window was blocked or closed. Please try again, or use "Open in a new tab".', true); return null; }
+  }
+  try {
+    if (!usePopup) {                                    // opened directly in a browser tab -> redirect flow
+      const red = await app.handleRedirectPromise();
+      const tok = (red && red.idToken) || await silentToken();
+      if (!tok) { msg('Redirecting to Microsoft sign-in…'); await app.loginRedirect({ scopes }); return; }
+      await load(tok); return;
+    }
+    msg('Signing you in…');                             // inside SharePoint (iframe) -> silent, else popup button
+    const tok = await silentToken();
+    if (tok) { try { await load(tok); return; } catch (e) {} }
+    msg('Please sign in with your Microsoft account to see your dashboard.', true);
+    $('gate-btn').onclick = async () => { const t = await popupLogin(); if (t) { try { await load(t); } catch (e) { msg('Sign-in failed. Please reload and try again.', true); } } };
+  } catch (e) { msg('Could not sign you in. Please reload.', true); $('gate-btn').onclick = () => location.reload(); }
+})();
+</script>
+
 </body>
 </html>
                            
