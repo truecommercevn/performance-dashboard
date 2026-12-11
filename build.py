@@ -22,6 +22,12 @@ def safe_str(v):
     return '' if s in ('-', 'N/A') else s
 
 
+def norm_color(v):
+    s = safe_str(v)
+    s = s.strip().capitalize() if s else s
+    return 'Yellow' if s and s.lower().replace(' ', '') == 'newhire' else s
+
+
 def safe_float(v):
     try: return float(v) if v not in (None, '', ' ') else None
     except (TypeError, ValueError): return None
@@ -60,7 +66,7 @@ def read_sw(path, slt):
                          'Department': safe_str(g(r, 'Department')), 'Job_Title': safe_str(g(r, 'Job_Title')), 'Supervisor': safe_str(g(r, 'Supervisor')),
                          'Email': safe_str(g(r, 'Email')), 'Hire_Date': parse_date(g(r, 'Hire_Date')), 'Platform': safe_str(g(r, 'Platform')),
                          'SLT_Name': slt, 'Period': name, 'Skill_Score': safe_float(g(r, 'Skill_Score')), 'Will_Score': safe_float(g(r, 'Will_Score')),
-                         'PR_Score': safe_float(g(r, 'PR_Score')), 'Color_Code': safe_str(g(r, 'Color_Code')), 'Justification': safe_str(g(r, 'Justification')),
+                         'PR_Score': safe_float(g(r, 'PR_Score')), 'Color_Code': norm_color(g(r, 'Color_Code')), 'Justification': safe_str(g(r, 'Justification')),
                          'Frustration': None, 'Flight_Potential': None, 'FR_Score': None}); n += 1
         print(f'  {slt} / {name}: {n} rows')
     return rows

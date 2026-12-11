@@ -577,6 +577,10 @@ select:focus { border-color: var(--tc-brand); }
   opacity: 0; transition: opacity .15s; z-index: 200;
 }
 .sig-icon:hover .sig-tip { opacity: 1; }
+.note-ic { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: #E8F1FB; color: #1B6FC8; cursor: help; font-size: 16px; }
+.note-ic:hover { background: #1B6FC8; color: #fff; }
+.note-ic .note-tip { position: absolute; top: calc(100% + 6px); right: 0; width: 280px; background: #1e2d3d; color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 11px; border-radius: 8px; white-space: normal; text-align: left; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 300; box-shadow: 0 8px 24px rgba(0,17,42,.25); }
+.note-ic:hover .note-tip { opacity: 1; }
 
 /* ── FR Alert Banner (individual view) ── */
 .fr-alert-banner {
@@ -1001,7 +1005,7 @@ const CONFIG = {
   /* Set DEMO_MODE:false to use live Excel data via Graph API */
   DEMO_MODE   : false,
 
-  defaultPeriod : 'H1 2026',
+  defaultPeriod : 'H2 2026',
 
   /* ── Graph API / MSAL ──────────────────────────────────────────────────
      Fill in after IT creates the Azure AD App Registration.
@@ -1263,7 +1267,7 @@ function populateFilters () {
   pSel.innerHTML = periods.map(p =>
     `<option value="${p}" ${p === currentPeriod ? 'selected':''} >${p}</option>`
   ).join('');
-  if (periods.length && !periods.includes(currentPeriod)) {
+  if (periods.length) {   // always open on the most recent period
     currentPeriod = periods[periods.length - 1];
     pSel.value = currentPeriod;
   }
@@ -1399,7 +1403,7 @@ function frQuad (f, p) {
 }
 
 const CC_MAP = { Green:'#22c55e', Yellow:'#eab308', Black:'#374151', Red:'#ef4444' };
-function ccColor (code) { return CC_MAP[code] || '#94a3b8'; }
+function ccColor (code) { const c = String(code||'').trim(); return CC_MAP[c] || CC_MAP[c.charAt(0).toUpperCase()+c.slice(1).toLowerCase()] || '#94a3b8'; }
 const CC_DESC = { Green:'Growing', Yellow:'Monitor / New hire', Black:'Steady', Red:'PIP' };
 
 const SW_QUAD_STYLE = {
@@ -1602,7 +1606,7 @@ function renderTeamSW () {
     return ra !== rb ? ra - rb : (a.Full_Name||'').localeCompare(b.Full_Name||'');
   });
   let tHtml = `<table class="data-table"><thead><tr>
-    <th>UKG ID</th><th>Full Name</th><th>Department</th><th>Job Title</th><th>Supervisor</th><th>Hire Date</th><th>Platform</th><th>PR Score</th><th>Flight Risk</th>
+    <th>UKG ID</th><th>Full Name</th><th>Department</th><th>Job Title</th><th>Supervisor</th><th>Hire Date</th><th>Platform</th><th>PR Score</th><th>Flight Risk</th><th>Note</th>
   </tr></thead><tbody>`;
   rows.forEach(r => {
     const jobTitle = r.Job_Title || r.Title0 || r.Title1 || '';
@@ -1621,6 +1625,7 @@ function renderTeamSW () {
       <td>${h(cv(r.Platform))}</td>
       <td>${fmt2(r.PR_Score)}</td>
       <td>${frCell}</td>
+      <td onclick="event.stopPropagation()">${r.Justification ? `<span class="note-ic"><i class="ti ti-notes"></i><span class="note-tip">${h(r.Justification)}</span></span>` : ''}</td>
     </tr>`;
   });
   tHtml += '</tbody></table>';
@@ -2223,7 +2228,7 @@ function renderEmpSW (id) {
   buildSoloSWChart('e-sw-canvas', sk, wi, color, callout);
 
   // Manager's Note
-  document.getElementById('e-sw-note').innerHTML = mgrNoteHtml(current);
+  document.getElementById('e-sw-note').innerHTML = '';
   // History is rendered in merged table at the bottom by renderMergedHistory()
 }
 
@@ -2487,7 +2492,7 @@ function renderEmpFR (id) {
   document.getElementById('e-fr-signals').innerHTML = sigHtml;
 
   // Manager's Note
-  document.getElementById('e-fr-note').innerHTML = mgrNoteHtml(current);
+  document.getElementById('e-fr-note').innerHTML = '';
   // History is rendered in merged table at the bottom by renderMergedHistory()
 }
 
